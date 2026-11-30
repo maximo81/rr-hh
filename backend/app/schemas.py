@@ -97,7 +97,7 @@ class ContribucionIn(BaseModel):
 class IncentivoIn(BaseModel):
     empleados_id_empleado: int
     contribuciones_id_contribucion: Optional[int] = None
-    tipo: str
+    tipo: str = Field(min_length=1, max_length=40)
     motivo: Optional[str] = None
     fecha: Optional[date] = None
 
