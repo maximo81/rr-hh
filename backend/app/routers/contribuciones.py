@@ -64,3 +64,16 @@ def crear_incentivo(d: IncentivoIn):
                VALUES (%s,%s,%s,%s,COALESCE(%s, CURRENT_DATE)) RETURNING *""",
             (d.empleados_id_empleado, d.contribuciones_id_contribucion, d.tipo, d.motivo, d.fecha))
         return cur.fetchone()
+    
+@router.put("/incentivos/{id_incentivo}", dependencies=[Depends(require_roles("rrhh"))])
+def modificar_incentivo(id_incentivo: int, d: IncentivoIn):
+    with get_cursor() as cur:
+        cur.execute(
+            """UPDATE incentivos SET empleados_id_empleado=%s, contribuciones_id_contribucion=%s,
+                      tipo=%s, motivo=%s, fecha=COALESCE(%s, fecha)
+               WHERE id_incentivo=%s RETURNING *""",
+            (d.empleados_id_empleado, d.contribuciones_id_contribucion, d.tipo, d.motivo, d.fecha, id_incentivo))
+        i = cur.fetchone()
+        if not i:
+            raise HTTPException(404, "Incentivo no encontrado")
+    return i
