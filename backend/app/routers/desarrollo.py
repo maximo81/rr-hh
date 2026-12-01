@@ -72,9 +72,16 @@ def crear_capacitacion(d: CapacitacionIn):
 def planes(empleado_id: int | None = None):
     return fetch_all(
         """SELECT p.*, e.nombre, e.apellido,
-                  COALESCE((SELECT round(avg(avance_pct)) FROM plan_acciones a WHERE a.planes_id_plan = p.id_plan),0) AS avance
-           FROM planes_desarrollo p JOIN empleados e ON e.id_empleado = p.empleados_id_empleado
-           WHERE (%s::int IS NULL OR p.empleados_id_empleado = %s) ORDER BY p.creado_en DESC""",
+                  COALESCE(string_agg(DISTINCT a.descripcion, '; '), '') AS acciones,
+                  COALESCE(string_agg(DISTINCT a.responsable, ', '), '') AS responsables,
+                  COALESCE(string_agg(DISTINCT to_char(a.fecha_prevista, 'YYYY-MM-DD'), ', '), '') AS plazos,
+                  COALESCE((SELECT round(avg(avance_pct)) FROM plan_acciones a2 WHERE a2.planes_id_plan = p.id_plan),0) AS avance
+           FROM planes_desarrollo p
+           JOIN empleados e ON e.id_empleado = p.empleados_id_empleado
+           LEFT JOIN plan_acciones a ON a.planes_id_plan = p.id_plan
+           WHERE (%s::int IS NULL OR p.empleados_id_empleado = %s)
+           GROUP BY p.id_plan, p.empleados_id_empleado, p.objetivo_general, p.creado_en, e.nombre, e.apellido
+           ORDER BY p.creado_en DESC""",
         (empleado_id, empleado_id))
 
 
